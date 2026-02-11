@@ -1,0 +1,69 @@
+<section class="content">
+<h2>Nieuwe Blog Toevoegen</h2>
+<input type="text" id="title" placeholder="Titel">
+<input type="file" id="imageFile">
+<textarea id="content" placeholder="Inhoud van de blog"></textarea>
+<button id="saveBtn">Opslaan</button>
+
+<h2>Blogs</h2>
+<div id="blogsContainer"></div>
+</section>
+
+<script type="module">
+import { db, storage } from "./firebase.js";
+import { collection, addDoc, getDocs, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import { ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-storage.js";
+
+const container = document.getElementById("blogsContainer");
+
+async function loadBlogs(){
+    container.innerHTML = "";
+    const blogsQuery = query(collection(db, "blogs"), orderBy("created", "desc"));
+    const querySnapshot = await getDocs(blogsQuery);
+    querySnapshot.forEach(doc => {
+        const blog = doc.data();
+        container.innerHTML += `
+            <div class="blog-card">
+                <h3>${blog.title}</h3>
+                ${blog.image ? `<img src="${blog.image}" alt="${blog.title}" class="blog-image">` : ""}
+                <p>${blog.content}</p>
+                <a href="index.html" class="back-button">Terug naar website</a>
+            </div>
+        `;
+    });
+}
+
+document.getElementById("saveBtn").addEventListener("click", async () => {
+    const title = document.getElementById("title").value;
+    const content = document.getElementById("content").value;
+    const fileInput = document.getElementById("imageFile");
+
+    if(!title || !content){
+        alert("Vul titel en inhoud in");
+        return;
+    }
+
+    let imageUrl = "";
+    if(fileInput.files.length > 0){
+        const file = fileInput.files[0];
+        const storageRef = ref(storage, 'blog-images/' + file.name);
+        await uploadBytes(storageRef, file);
+        imageUrl = await getDownloadURL(storageRef);
+    }
+
+    await addDoc(collection(db, "blogs"), {
+        title: title,
+        content: content,
+        image: imageUrl,
+        created: serverTimestamp()
+    });
+
+    document.getElementById("title").value = "";
+    document.getElementById("content").value = "";
+    fileInput.value = "";
+
+    loadBlogs();
+});
+
+loadBlogs();
+</script>

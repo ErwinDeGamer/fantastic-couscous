@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vragen Indienen - Volvo Classics</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+    <img src="logo.png" alt="Volvo Classics Logo" class="logo">
+    <h1>Volvo Classics</h1>
+    <nav>
+        <a href="index.html">Home</a>
+        <a href="blog.html">Blogs</a>
+        <a href="vragen.html">Vragen</a>
+    </nav>
+</header>
+
+<section class="content">
+<h2>Stuur je vraag in</h2>
+<input type="text" id="name" placeholder="Je naam">
+<input type="email" id="email" placeholder="Je e-mail">
+<textarea id="question" placeholder="Je vraag"></textarea>
+<button id="sendBtn">Verstuur</button>
+<p id="status"></p>
+</section>
+
+<script type="module">
+import { db } from "./firebase.js";
+import { collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+document.getElementById("sendBtn").addEventListener("click", async () => {
+    const name = document.getElementById("name").value;
+    const email = document.getElementById("email").value;
+    const question = document.getElementById("question").value;
+    const status = document.getElementById("status");
+
+    if(!name || !email || !question){
+        status.innerText = "Vul alle velden in!";
+        status.style.color = "red";
+        return;
+    }
+
+    await addDoc(collection(db, "questions"), {
+        name: name,
+        email: email,
+        question: question,
+        created: serverTimestamp()
+    });
+
+    status.innerText = "Vraag verzonden! Dank je wel.";
+    status.style.color = "green";
+
+    document.getElementById("name").value = "";
+    document.getElementById("email").value = "";
+    document.getElementById("question").value = "";
+});
+</script>
+
+</body>
+</html>
